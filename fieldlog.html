@@ -523,7 +523,7 @@ textarea { resize: none; min-height: 80px; line-height: 1.5; }
 // VSPD FIELD DAILY LOG — GOOGLE SHEETS VERSION (BILINGUAL)
 // ═══════════════════════════════════════════════════════════════════════════
 
-const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOe9uUuNewEY7xC8ka3qB0aaFme8jIBLb-ZU1XVStSIxd4TF1vHCfqmKPGs41bI9PIlg/exec';
+https://script.google.com/macros/s/AKfycbyMGnxOJveloVJX8u-N9xwimgRCSi4FKxdK8FWt5s2klJyvAtdZrHlIGbmWuxZikcVKFg/exec
 
 const STORAGE = {
   EMPLOYEES: 'vspd_gs_employees',
@@ -648,31 +648,38 @@ async function callAPI(action, params = {}) {
   
   console.log('API Call:', action, url.toString());
   
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    redirect: 'follow',
-    headers: {
-      'Accept': 'application/json',
-    }
+  // Use JSONP to bypass CORS
+  return new Promise((resolve, reject) => {
+    const callbackName = 'cb_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    const timeout = setTimeout(() => {
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      reject(new Error('Request timeout'));
+    }, 30000);
+    
+    window[callbackName] = function(data) {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      if (data.error) {
+        reject(new Error(data.error));
+      } else {
+        resolve(data);
+      }
+    };
+    
+    url.searchParams.set('callback', callbackName);
+    
+    const script = document.createElement('script');
+    script.src = url.toString();
+    script.onerror = function() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+      reject(new Error('Failed to load script'));
+    };
+    document.body.appendChild(script);
   });
-  
-  if (!response.ok) {
-    throw new Error('Network error: ' + response.status);
-  }
-  
-  const text = await response.text();
-  console.log('API Response:', text.substring(0, 200));
-  
-  let result;
-  try {
-    result = JSON.parse(text);
-  } catch (e) {
-    throw new Error('Invalid JSON response');
-  }
-  
-  if (result.error) throw new Error(result.error);
-  
-  return result;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
