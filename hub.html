@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0E0E0E">
+<title>VSPD · Daily Log Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #E8A020;
+  --gold-l: #F5C45A;
+  --gold-dim: rgba(232,160,32,0.12);
+  --gold-bdr: rgba(232,160,32,0.30);
+  --bg: #0E0E0E;
+  --surface-1: #181818;
+  --surface-2: #202020;
+  --surface-3: #282828;
+  --surface-4: #323232;
+  --bdr-1: rgba(255,255,255,0.06);
+  --bdr-2: rgba(255,255,255,0.12);
+  --tx-1: #EDEAE4;
+  --tx-2: #C4C0B8;
+  --tx-3: #888880;
+  --green: #4CAF50;
+  --green-dim: rgba(76,175,80,0.15);
+  --red: #EF5350;
+  --red-dim: rgba(239,83,80,0.15);
+  --blue: #42A5F5;
+  --blue-dim: rgba(66,165,245,0.15);
+  --orange: #FF9800;
+  --orange-dim: rgba(255,152,0,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body { min-height: 100%; background: var(--bg); color: var(--tx-1); font-family: 'Inter', sans-serif; font-size: 15px; }
+button { cursor: pointer; font-family: inherit; border: none; background: none; }
+input, select, textarea { 
+  font-family: inherit; font-size: 16px; background: var(--surface-3);
+  border: 1px solid var(--bdr-2); border-radius: 10px; color: var(--tx-1); padding: 14px 16px; width: 100%;
+}
+input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888880' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 44px; -webkit-appearance: none; }
+
+.header { position: sticky; top: 0; z-index: 100; background: var(--surface-1); border-bottom: 2px solid var(--gold); padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+.logo { width: 52px; height: 52px; background: var(--gold); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.logo-text { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 14px; color: #000; text-align: center; line-height: 1.1; }
+.logo-sub { font-size: 7px; font-weight: 700; }
+.header-text { flex: 1; }
+.header-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--tx-1); }
+.header-sub { font-size: 12px; color: var(--tx-3); }
+.header-status { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700; padding: 6px 12px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.header-status.online { background: var(--green-dim); color: var(--green); }
+.header-status.offline { background: var(--red-dim); color: var(--red); }
+
+.main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+
+.config-banner { background: var(--red-dim); border: 1px solid var(--red); border-radius: 10px; padding: 16px; margin-bottom: 20px; text-align: center; }
+.config-banner p { font-size: 13px; color: var(--tx-1); }
+
+.tab-nav { display: flex; gap: 8px; margin-bottom: 24px; overflow-x: auto; padding-bottom: 4px; }
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 14px 20px; border-radius: 10px; background: var(--surface-2); color: var(--tx-3); border: 1px solid var(--bdr-1); white-space: nowrap; transition: all 0.2s; }
+.tab-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.card { background: var(--surface-1); border: 1px solid var(--bdr-1); border-radius: 14px; margin-bottom: 20px; overflow: hidden; }
+.card-header { background: var(--surface-2); padding: 16px 20px; border-bottom: 1px solid var(--bdr-1); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-title { font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.card-body { padding: 20px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--surface-2); border: 1px solid var(--bdr-1); border-radius: 12px; padding: 20px; }
+.stat-label { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: var(--tx-3); margin-bottom: 8px; }
+.stat-value { font-family: 'Barlow Condensed', sans-serif; font-size: 32px; font-weight: 900; color: var(--gold); }
+.stat-sub { font-size: 13px; color: var(--tx-2); margin-top: 4px; }
+
+.filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.filters select, .filters input { width: auto; min-width: 140px; padding: 12px 14px; font-size: 14px; }
+
+.btn { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 14px 24px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; min-height: 48px; }
+.btn-gold { background: var(--gold); color: #000; }
+.btn-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(76,175,80,0.3); }
+.btn-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(66,165,245,0.3); }
+.btn-outline { background: var(--surface-3); color: var(--tx-1); border: 1px solid var(--bdr-2); }
+.btn-sm { padding: 10px 16px; font-size: 12px; min-height: 40px; }
+
+.tag { font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+.tag-blue { background: var(--blue-dim); color: var(--blue); }
+.tag-gold { background: var(--gold-dim); color: var(--gold); }
+.tag-green { background: var(--green-dim); color: var(--green); }
+.tag-red { background: var(--red-dim); color: var(--red); }
+.tag-orange { background: var(--orange-dim); color: var(--orange); }
+
+.log-detail { background: var(--surface-2); border: 1px solid var(--bdr-1); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+.log-detail-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+.log-detail-tags { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.log-detail-section { background: var(--surface-3); border-radius: 8px; padding: 12px; margin-top: 10px; }
+.log-detail-section-title { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx-3); margin-bottom: 6px; }
+
+.job-card { background: var(--surface-2); border: 1px solid var(--bdr-1); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+.job-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.job-card-title { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; color: var(--gold); }
+.job-card-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+.job-stat { background: var(--surface-3); border-radius: 10px; padding: 12px 16px; text-align: center; min-width: 90px; }
+.job-stat-value { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 900; color: var(--gold); }
+.job-stat-label { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--tx-3); }
+
+.roster-scroll { overflow-x: auto; }
+.roster-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.roster-table th { text-align: left; padding: 12px 10px; background: var(--surface-2); font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx-3); border-bottom: 1px solid var(--bdr-1); }
+.roster-table td { padding: 12px 10px; border-bottom: 1px solid var(--bdr-1); }
+.roster-table tr:hover { background: var(--surface-2); }
+
+.empty { text-align: center; padding: 40px 20px; color: var(--tx-3); }
+.empty-icon { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+.empty-text { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 600; }
+
+.toast { position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%) translateY(50px); background: var(--green); color: #000; font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; padding: 14px 28px; border-radius: 10px; opacity: 0; transition: all 0.3s; z-index: 300; pointer-events: none; }
+.toast.error { background: var(--red); color: #fff; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+.hidden { display: none !important; }
+.mt-16 { margin-top: 16px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo"><div class="logo-text">VSPD<div class="logo-sub">HUB</div></div></div>
+  <div class="header-text">
+    <div class="header-title">Daily Log Hub / Centro de Registros</div>
+    <div class="header-sub">Live data from Google Sheets / Datos en vivo</div>
+  </div>
+  <div class="header-status online" id="connectionStatus">● Connected / Conectado</div>
+</header>
+
+<main class="main">
+  
+  <div class="config-banner hidden" id="configBanner">
+    <p>⚠️ Google Sheets URL not configured / URL no configurado. Edit this file and set SCRIPT_URL.</p>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('dashboard')">📊 Dashboard / Panel</button>
+    <button class="tab-btn" onclick="showTab('logs')">📋 All Logs / Todos</button>
+    <button class="tab-btn" onclick="showTab('jobs')">📁 By Job / Por Trabajo</button>
+    <button class="tab-btn" onclick="showTab('issues')">⚠️ Issues / Problemas</button>
+    <button class="tab-btn" onclick="showTab('roster')">👥 Roster / Personal</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Labor Hours / Horas de Trabajo</div><div class="stat-value" id="statLaborHours">—</div><div class="stat-sub" id="statLaborCost"></div></div>
+      <div class="stat-card"><div class="stat-label">Equipment Hours / Horas de Equipo</div><div class="stat-value" id="statEquipHours">—</div><div class="stat-sub" id="statEquipCost"></div></div>
+      <div class="stat-card"><div class="stat-label">Total Entries / Total de Entradas</div><div class="stat-value" id="statEntries">—</div><div class="stat-sub" id="statDays"></div></div>
+      <div class="stat-card"><div class="stat-label">Active Jobs / Trabajos Activos</div><div class="stat-value" id="statJobs">—</div><div class="stat-sub" id="statIssues"></div></div>
+    </div>
+    
+    <div class="row">
+      <button class="btn btn-gold" onclick="refreshAll()">↻ Refresh All Data / Actualizar Todo</button>
+    </div>
+    
+    <div class="card mt-16">
+      <div class="card-header"><div class="card-title">📊 Recent Activity / Actividad Reciente</div></div>
+      <div class="card-body" id="recentActivity">
+        <div class="empty"><div class="empty-text">Loading... / Cargando...</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">⚠️ Recent Issues / Problemas Recientes</div></div>
+      <div class="card-body" id="recentIssues">
+        <div class="empty"><div class="empty-text">Loading... / Cargando...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALL LOGS -->
+  <div class="tab-panel" id="tab-logs">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 All Log Entries / Todas las Entradas</div>
+        <button class="btn btn-outline btn-sm" onclick="loadAllData()">↻ Refresh / Actualizar</button>
+      </div>
+      <div class="card-body">
+        <div class="filters">
+          <select id="filterJob" onchange="renderLogs()"><option value="">All Jobs / Todos</option></select>
+          <select id="filterEmployee" onchange="renderLogs()"><option value="">All Employees / Todos</option></select>
+          <input type="date" id="filterDateFrom" onchange="renderLogs()">
+          <input type="date" id="filterDateTo" onchange="renderLogs()">
+          <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear / Limpiar</button>
+        </div>
+        <div id="allLogsContainer"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Loading... / Cargando...</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BY JOB -->
+  <div class="tab-panel" id="tab-jobs">
+    <div id="jobSummaries"><div class="empty"><div class="empty-icon">📁</div><div class="empty-text">Loading... / Cargando...</div></div></div>
+  </div>
+
+  <!-- ISSUES -->
+  <div class="tab-panel" id="tab-issues">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚠️ All Issues / Todos los Problemas</div>
+        <button class="btn btn-outline btn-sm" onclick="loadAllData()">↻ Refresh / Actualizar</button>
+      </div>
+      <div class="card-body" id="allIssuesContainer">
+        <div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Loading... / Cargando...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSTER -->
+  <div class="tab-panel" id="tab-roster">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👥 Employees / Empleados</div>
+        <button class="btn btn-outline btn-sm" onclick="loadRoster()">↻ Refresh / Actualizar</button>
+      </div>
+      <div class="card-body">
+        <div class="roster-scroll">
+          <table class="roster-table">
+            <thead><tr><th>#</th><th>Emp #</th><th>Name / Nombre</th><th>Role / Rol</th><th>Rate / Tarifa</th><th></th></tr></thead>
+            <tbody id="employeeRosterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚜 Equipment / Equipo</div>
+      </div>
+      <div class="card-body">
+        <div class="roster-scroll">
+          <table class="roster-table">
+            <thead><tr><th>#</th><th>Equip #</th><th>Name / Nombre</th><th>Type / Tipo</th><th>Rate / Tarifa</th><th></th></tr></thead>
+            <tbody id="equipmentRosterBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// VSPD DAILY LOG HUB — GOOGLE SHEETS VERSION (BILINGUAL)
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOe9uUuNewEY7xC8ka3qB0aaFme8jIBLb-ZU1XVStSIxd4TF1vHCfqmKPGs41bI9PIlg/exec';
+
+let allLogs = [];
+let equipmentHours = [];
+let issues = [];
+let employees = [];
+let equipment = [];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+async function init() {
+  if (SCRIPT_URL === 'YOUR_GOOGLE_SCRIPT_URL_HERE') {
+    document.getElementById('configBanner').classList.remove('hidden');
+    document.getElementById('connectionStatus').className = 'header-status offline';
+    document.getElementById('connectionStatus').textContent = '○ Not configured / No configurado';
+    return;
+  }
+  
+  await loadAllData();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════════════════════════════
+function showTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ═══════════════════════════════════════════════════════════════════════════
+async function callAPI(action, params = {}) {
+  const url = new URL(SCRIPT_URL);
+  url.searchParams.set('action', action);
+  
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === 'object') {
+      url.searchParams.set(key, JSON.stringify(value));
+    } else if (value !== undefined && value !== null) {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  
+  console.log('API Call:', action, url.toString());
+  
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    redirect: 'follow',
+    headers: {
+      'Accept': 'application/json',
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error('Network error: ' + response.status);
+  }
+  
+  const text = await response.text();
+  console.log('API Response:', text.substring(0, 200));
+  
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch (err) {
+    throw new Error('Invalid JSON response');
+  }
+  
+  if (result.error) throw new Error(result.error);
+  
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LOAD DATA
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadAllData() {
+  showToast('Loading... / Cargando...');
+  
+  try {
+    const result = await callAPI('getAllData');
+    
+    allLogs = result.logs || [];
+    equipmentHours = result.equipmentHours || [];
+    issues = result.issues || [];
+    employees = result.employees || [];
+    equipment = result.equipment || [];
+    
+    document.getElementById('connectionStatus').className = 'header-status online';
+    document.getElementById('connectionStatus').textContent = '● Connected / Conectado';
+    
+    renderDashboard();
+    populateFilters();
+    renderLogs();
+    renderJobSummaries();
+    renderIssues();
+    renderRoster();
+    
+    showToast('✓ Loaded ' + allLogs.length + ' logs / registros');
+  } catch (err) {
+    console.error('Load error:', err);
+    document.getElementById('connectionStatus').className = 'header-status offline';
+    document.getElementById('connectionStatus').textContent = '○ Error';
+    showToast('Error: ' + err.message, 'error');
+  }
+}
+
+async function refreshAll() {
+  await loadAllData();
+}
+
+async function loadRoster() {
+  try {
+    const [empResult, eqResult] = await Promise.all([
+      callAPI('getEmployees'),
+      callAPI('getEquipment')
+    ]);
+    
+    employees = empResult.employees || [];
+    equipment = eqResult.equipment || [];
+    
+    renderRoster();
+    showToast('✓ Roster refreshed / Personal actualizado');
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════════════════
+function renderDashboard() {
+  let totalLaborHrs = 0, totalEquipHrs = 0;
+  const jobs = new Set(), dates = new Set();
+  
+  allLogs.forEach(log => {
+    totalLaborHrs += parseFloat(log.hours) || 0;
+    jobs.add(log.jobNum);
+    dates.add(log.date);
+  });
+  
+  equipmentHours.forEach(eq => {
+    totalEquipHrs += parseFloat(eq.hours) || 0;
+  });
+  
+  document.getElementById('statLaborHours').textContent = totalLaborHrs.toFixed(1);
+  document.getElementById('statEquipHours').textContent = totalEquipHrs.toFixed(1);
+  document.getElementById('statEntries').textContent = allLogs.length;
+  document.getElementById('statDays').textContent = dates.size + ' days / días';
+  document.getElementById('statJobs').textContent = jobs.size;
+  document.getElementById('statIssues').textContent = issues.length > 0 ? '⚠️ ' + issues.length + ' issues / problemas' : '';
+  
+  renderRecentActivity();
+  renderRecentIssues();
+}
+
+function renderRecentActivity() {
+  const container = document.getElementById('recentActivity');
+  const recent = [...allLogs].sort((a, b) => (b.timestamp || b.date).localeCompare(a.timestamp || a.date)).slice(0, 10);
+  
+  if (recent.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-text">No activity yet / Sin actividad</div></div>';
+    return;
+  }
+  
+  container.innerHTML = recent.map(log => `
+    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bdr-1);">
+      <div>
+        <span class="tag tag-blue">${esc(log.empName || log.empNum)}</span>
+        <span class="tag tag-gold" style="margin-left:6px;">${esc(log.jobNum)}</span>
+        <span style="margin-left:10px;color:var(--tx-2);">${log.hours} hrs</span>
+      </div>
+      <span style="color:var(--tx-3);font-size:12px;">${log.date}</span>
+    </div>
+  `).join('');
+}
+
+function renderRecentIssues() {
+  const container = document.getElementById('recentIssues');
+  const recent = [...issues].sort((a, b) => (b.timestamp || b.date).localeCompare(a.timestamp || a.date)).slice(0, 5);
+  
+  if (recent.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-text">No issues / Sin problemas ✓</div></div>';
+    return;
+  }
+  
+  container.innerHTML = recent.map(i => `
+    <div style="padding:12px;background:var(--surface-2);border-radius:8px;margin-bottom:8px;border-left:3px solid var(--red);">
+      <div style="display:flex;gap:8px;margin-bottom:6px;">
+        <span class="tag tag-${i.type==='safety'?'red':i.type==='delay'?'orange':'blue'}">${getIssueTypeLabel(i.type)}</span>
+        <span class="tag tag-gold">${esc(i.jobNum)}</span>
+        <span style="font-size:12px;color:var(--tx-3);">${i.date}</span>
+      </div>
+      <div style="font-size:13px;color:var(--tx-1);">${esc(i.description)}</div>
+    </div>
+  `).join('');
+}
+
+function getIssueTypeLabel(type) {
+  const labels = {
+    'safety': 'SAFETY / SEGURIDAD',
+    'delay': 'DELAY / RETRASO',
+    'equipment': 'EQUIPMENT / EQUIPO',
+    'material': 'MATERIAL',
+    'other': 'OTHER / OTRO'
+  };
+  return labels[type] || (type || 'OTHER').toUpperCase();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FILTERS
+// ═══════════════════════════════════════════════════════════════════════════
+function populateFilters() {
+  const jobs = [...new Set(allLogs.map(l => l.jobNum))].filter(Boolean).sort();
+  const emps = [...new Set(allLogs.map(l => l.empName || l.empNum))].filter(Boolean).sort();
+  
+  const jobSel = document.getElementById('filterJob');
+  const empSel = document.getElementById('filterEmployee');
+  
+  jobSel.innerHTML = '<option value="">All Jobs / Todos</option>' + jobs.map(j => '<option value="' + esc(j) + '">' + esc(j) + '</option>').join('');
+  empSel.innerHTML = '<option value="">All Employees / Todos</option>' + emps.map(e => '<option value="' + esc(e) + '">' + esc(e) + '</option>').join('');
+}
+
+function clearFilters() {
+  document.getElementById('filterJob').value = '';
+  document.getElementById('filterEmployee').value = '';
+  document.getElementById('filterDateFrom').value = '';
+  document.getElementById('filterDateTo').value = '';
+  renderLogs();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ALL LOGS
+// ═══════════════════════════════════════════════════════════════════════════
+function renderLogs() {
+  const container = document.getElementById('allLogsContainer');
+  let logs = [...allLogs];
+  
+  const fJob = document.getElementById('filterJob') ? document.getElementById('filterJob').value : '';
+  const fEmp = document.getElementById('filterEmployee') ? document.getElementById('filterEmployee').value : '';
+  const fFrom = document.getElementById('filterDateFrom') ? document.getElementById('filterDateFrom').value : '';
+  const fTo = document.getElementById('filterDateTo') ? document.getElementById('filterDateTo').value : '';
+  
+  if (fJob) logs = logs.filter(l => l.jobNum === fJob);
+  if (fEmp) logs = logs.filter(l => (l.empName || l.empNum) === fEmp);
+  if (fFrom) logs = logs.filter(l => l.date >= fFrom);
+  if (fTo) logs = logs.filter(l => l.date <= fTo);
+  
+  if (logs.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No matching logs / Sin resultados</div></div>';
+    return;
+  }
+  
+  logs.sort((a, b) => b.date.localeCompare(a.date));
+  
+  container.innerHTML = logs.map(log => `
+    <div class="log-detail">
+      <div class="log-detail-header">
+        <div class="log-detail-tags">
+          <span class="tag tag-blue">👤 ${esc(log.empName || log.empNum)}</span>
+          <span class="tag tag-gold">📁 ${esc(log.jobNum)}</span>
+          <span class="tag tag-green">⏱ ${log.hours} hrs</span>
+        </div>
+        <span style="color:var(--tx-3);font-size:12px;">${log.date}</span>
+      </div>
+      ${log.notes ? '<div class="log-detail-section"><div class="log-detail-section-title">📝 Notes / Notas</div><div style="font-size:13px;color:var(--tx-2);">' + esc(log.notes) + '</div></div>' : ''}
+      <div style="font-size:11px;color:var(--tx-3);margin-top:8px;">${log.start} - ${log.end}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// JOB SUMMARIES
+// ═══════════════════════════════════════════════════════════════════════════
+function renderJobSummaries() {
+  const container = document.getElementById('jobSummaries');
+  const jobMap = {};
+  
+  allLogs.forEach(log => {
+    if (!jobMap[log.jobNum]) jobMap[log.jobNum] = { laborHrs: 0, entries: 0, dates: new Set(), issues: 0 };
+    const j = jobMap[log.jobNum];
+    j.laborHrs += parseFloat(log.hours) || 0;
+    j.entries++;
+    j.dates.add(log.date);
+  });
+  
+  equipmentHours.forEach(eq => {
+    if (!jobMap[eq.jobNum]) jobMap[eq.jobNum] = { laborHrs: 0, equipHrs: 0, entries: 0, dates: new Set(), issues: 0 };
+    jobMap[eq.jobNum].equipHrs = (jobMap[eq.jobNum].equipHrs || 0) + (parseFloat(eq.hours) || 0);
+  });
+  
+  issues.forEach(i => {
+    if (jobMap[i.jobNum]) jobMap[i.jobNum].issues++;
+  });
+  
+  const jobs = Object.keys(jobMap).sort();
+  
+  if (jobs.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">📁</div><div class="empty-text">No job data / Sin datos de trabajo</div></div>';
+    return;
+  }
+  
+  container.innerHTML = jobs.map(job => {
+    const j = jobMap[job];
+    return `
+      <div class="job-card">
+        <div class="job-card-header">
+          <div class="job-card-title">📁 ${esc(job)}</div>
+          <span style="color:var(--tx-3);font-size:12px;">${j.dates.size} days / días • ${j.entries} entries / entradas</span>
+        </div>
+        <div class="job-card-stats">
+          <div class="job-stat"><div class="job-stat-value">${j.laborHrs.toFixed(1)}</div><div class="job-stat-label">Labor Hrs / Horas</div></div>
+          <div class="job-stat"><div class="job-stat-value" style="color:var(--blue);">${(j.equipHrs || 0).toFixed(1)}</div><div class="job-stat-label">Equip Hrs / Equipo</div></div>
+          ${j.issues > 0 ? '<div class="job-stat" style="background:var(--red-dim);"><div class="job-stat-value" style="color:var(--red);">' + j.issues + '</div><div class="job-stat-label">Issues / Problemas</div></div>' : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ISSUES
+// ═══════════════════════════════════════════════════════════════════════════
+function renderIssues() {
+  const container = document.getElementById('allIssuesContainer');
+  
+  if (issues.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">✓</div><div class="empty-text">No issues reported / Sin problemas reportados</div></div>';
+    return;
+  }
+  
+  const sorted = [...issues].sort((a, b) => (b.timestamp || b.date).localeCompare(a.timestamp || a.date));
+  
+  container.innerHTML = sorted.map(i => `
+    <div style="padding:16px;background:var(--surface-2);border-radius:10px;margin-bottom:12px;border-left:4px solid var(--${i.type==='safety'?'red':i.type==='delay'?'orange':'blue'});">
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <span class="tag tag-${i.type==='safety'?'red':i.type==='delay'?'orange':'blue'}">${getIssueTypeLabel(i.type)}</span>
+        <span class="tag tag-gold">${esc(i.jobNum)}</span>
+        <span style="font-size:12px;color:var(--tx-3);">${i.date}</span>
+        ${i.reporter ? '<span style="font-size:12px;color:var(--tx-3);">by / por ' + esc(i.reporter) + '</span>' : ''}
+      </div>
+      <div style="font-size:14px;color:var(--tx-1);line-height:1.5;">${esc(i.description)}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ROSTER
+// ═══════════════════════════════════════════════════════════════════════════
+function renderRoster() {
+  // Employees
+  document.getElementById('employeeRosterBody').innerHTML = employees.map((e, i) => `
+    <tr>
+      <td style="color:var(--tx-3);font-size:11px;">${i + 1}</td>
+      <td>${esc(e.empNum)}</td>
+      <td>${esc(e.name)}</td>
+      <td>${esc(e.role)}</td>
+      <td>${e.rate ? '$' + e.rate : ''}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="editEmployee(${i})">Edit / Editar</button></td>
+    </tr>
+  `).join('');
+  
+  // Equipment
+  document.getElementById('equipmentRosterBody').innerHTML = equipment.map((e, i) => `
+    <tr>
+      <td style="color:var(--tx-3);font-size:11px;">${i + 1}</td>
+      <td>${esc(e.equipNum)}</td>
+      <td>${esc(e.name)}</td>
+      <td>${esc(e.type)}</td>
+      <td>${e.rate ? '$' + e.rate : ''}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="editEquipment(${i})">Edit / Editar</button></td>
+    </tr>
+  `).join('');
+}
+
+async function editEmployee(index) {
+  const emp = employees[index];
+  const name = prompt('Name / Nombre:', emp.name);
+  if (name === null) return;
+  
+  const role = prompt('Role / Rol:', emp.role || '');
+  const rate = prompt('Hourly Rate / Tarifa por Hora:', emp.rate || '');
+  
+  try {
+    await callAPI('updateEmployee', {
+      data: { empNum: emp.empNum, name: name, role: role, rate: rate }
+    });
+    
+    employees[index] = { empNum: emp.empNum, name: name, role: role, rate: rate };
+    renderRoster();
+    showToast('✓ Employee updated / Empleado actualizado');
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+}
+
+async function editEquipment(index) {
+  const eq = equipment[index];
+  const name = prompt('Name / Nombre:', eq.name);
+  if (name === null) return;
+  
+  const type = prompt('Type / Tipo (owned/rented):', eq.type || 'owned');
+  const rate = prompt('Hourly Rate / Tarifa por Hora:', eq.rate || '');
+  
+  try {
+    await callAPI('updateEquipment', {
+      data: { equipNum: eq.equipNum, name: name, type: type, rate: rate }
+    });
+    
+    equipment[index] = { equipNum: eq.equipNum, name: name, type: type, rate: rate };
+    renderRoster();
+    showToast('✓ Equipment updated / Equipo actualizado');
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+function esc(s) { 
+  return s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : ''; 
+}
+
+function showToast(msg, type) { 
+  var t = document.getElementById('toast'); 
+  t.textContent = msg; 
+  t.className = 'toast' + (type === 'error' ? ' error' : ''); 
+  t.classList.add('show'); 
+  setTimeout(function() { t.classList.remove('show'); }, 2500); 
+}
+
+init();
+</script>
+</body>
+</html>

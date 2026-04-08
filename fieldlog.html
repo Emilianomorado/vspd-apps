@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0E0E0E">
+<title>VSPD · Field Daily Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --gold: #E8A020;
+  --gold-l: #F5C45A;
+  --gold-dim: rgba(232,160,32,0.12);
+  --gold-bdr: rgba(232,160,32,0.30);
+  --bg: #0E0E0E;
+  --surface-1: #181818;
+  --surface-2: #202020;
+  --surface-3: #282828;
+  --surface-4: #323232;
+  --bdr-1: rgba(255,255,255,0.06);
+  --bdr-2: rgba(255,255,255,0.12);
+  --tx-1: #EDEAE4;
+  --tx-2: #C4C0B8;
+  --tx-3: #888880;
+  --green: #4CAF50;
+  --green-dim: rgba(76,175,80,0.15);
+  --red: #EF5350;
+  --red-dim: rgba(239,83,80,0.15);
+  --blue: #42A5F5;
+  --blue-dim: rgba(66,165,245,0.15);
+  --orange: #FF9800;
+  --orange-dim: rgba(255,152,0,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+body { 
+  min-height: 100%; 
+  background: var(--bg); 
+  color: var(--tx-1); 
+  font-family: 'Inter', sans-serif; 
+  font-size: 15px; 
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button { cursor: pointer; font-family: inherit; border: none; background: none; -webkit-appearance: none; }
+input, select, textarea { 
+  font-family: inherit; 
+  font-size: 16px;
+  background: var(--surface-3);
+  border: 1px solid var(--bdr-2);
+  border-radius: 10px;
+  color: var(--tx-1);
+  padding: 14px 16px;
+  width: 100%;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-dim);
+}
+input::placeholder, textarea::placeholder { color: var(--tx-3); }
+select { 
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888880' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); 
+  background-repeat: no-repeat; 
+  background-position: right 14px center; 
+  padding-right: 44px; 
+}
+select option { background: #222; color: #eee; }
+textarea { resize: none; min-height: 80px; line-height: 1.5; }
+
+.header {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--surface-1);
+  border-bottom: 2px solid var(--gold);
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.logo {
+  width: 48px; height: 48px;
+  background: var(--gold);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.logo-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 900; font-size: 14px;
+  letter-spacing: 0.04em; color: #000;
+  text-align: center; line-height: 1.1;
+}
+.logo-sub { font-size: 7px; font-weight: 700; letter-spacing: 0.08em; }
+.header-text { flex: 1; min-width: 0; }
+.header-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 20px; font-weight: 800;
+  letter-spacing: 0.02em; color: var(--tx-1);
+}
+.header-subtitle {
+  font-family: 'Inter', sans-serif;
+  font-size: 11px; font-weight: 500;
+  color: var(--tx-3); font-style: italic;
+}
+.header-date {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 600;
+  color: var(--gold); letter-spacing: 0.05em;
+}
+.header-status {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 6px 12px; border-radius: 6px;
+  flex-shrink: 0;
+}
+.header-status.online { background: var(--green-dim); color: var(--green); }
+.header-status.offline { background: var(--red-dim); color: var(--red); }
+.header-status.syncing { background: var(--orange-dim); color: var(--orange); }
+
+.main { padding: 16px; padding-bottom: 110px; max-width: 700px; margin: 0 auto; }
+
+.tab-nav {
+  display: flex; gap: 6px; margin-bottom: 20px;
+  overflow-x: auto; padding-bottom: 4px;
+}
+.tab-nav::-webkit-scrollbar { display: none; }
+.tab-btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 12px 16px; border-radius: 10px;
+  background: var(--surface-2); color: var(--tx-3);
+  border: 1px solid var(--bdr-1);
+  white-space: nowrap; flex-shrink: 0;
+  transition: all 0.2s;
+  text-align: center;
+  line-height: 1.3;
+}
+.tab-btn.active {
+  background: var(--gold-dim);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--bdr-1);
+  border-radius: 14px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.card-header {
+  background: var(--surface-2);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--bdr-1);
+  display: flex; align-items: center;
+  justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+}
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; font-weight: 800;
+  letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--gold);
+}
+.card-body { padding: 16px; }
+
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+.label {
+  display: block;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.10em; text-transform: uppercase;
+  color: var(--tx-3); margin-bottom: 8px;
+}
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.hours-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px; align-items: end;
+}
+.hours-total {
+  background: var(--gold-dim);
+  border: 2px solid var(--gold-bdr);
+  border-radius: 10px;
+  padding: 10px 14px;
+  text-align: center; min-width: 70px;
+}
+.hours-total-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 9px; font-weight: 700;
+  letter-spacing: 0.10em; text-transform: uppercase;
+  color: var(--tx-3);
+}
+.hours-total-value {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 20px; font-weight: 900;
+  color: var(--gold);
+}
+@media (max-width: 400px) {
+  .hours-row { grid-template-columns: 1fr 1fr; }
+  .hours-total { grid-column: 1 / -1; flex-direction: row; display: flex; align-items: center; justify-content: center; gap: 10px; }
+}
+
+.btn {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; font-weight: 700;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 16px 20px; border-radius: 10px;
+  width: 100%; display: flex;
+  align-items: center; justify-content: center;
+  gap: 8px; transition: all 0.15s; min-height: 52px;
+}
+.btn-gold { background: var(--gold); color: #000; }
+.btn-gold:active { background: var(--gold-l); transform: scale(0.98); }
+.btn-gold:disabled { opacity: 0.5; }
+.btn-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(76,175,80,0.3); }
+.btn-blue { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(66,165,245,0.3); }
+.btn-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,83,80,0.3); }
+.btn-outline { background: var(--surface-3); color: var(--tx-1); border: 1px solid var(--bdr-2); }
+.btn-sm { padding: 12px 16px; font-size: 12px; min-height: 44px; }
+
+.equip-item {
+  background: var(--surface-2);
+  border: 1px solid var(--bdr-1);
+  border-radius: 12px;
+  padding: 14px; margin-bottom: 12px;
+}
+.equip-item-header {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 12px;
+}
+.equip-remove {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--red-dim); color: var(--red);
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.issue-item {
+  background: var(--red-dim);
+  border: 1px solid rgba(239,83,80,0.3);
+  border-radius: 12px;
+  padding: 14px; margin-bottom: 12px;
+}
+
+.log-item {
+  background: var(--surface-2);
+  border: 1px solid var(--bdr-1);
+  border-radius: 12px;
+  padding: 14px; margin-bottom: 12px;
+}
+.log-header {
+  display: flex; justify-content: space-between;
+  align-items: flex-start; margin-bottom: 10px; gap: 10px;
+}
+.log-tags { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.log-tag {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 5px 10px; border-radius: 6px;
+  background: var(--surface-3); color: var(--tx-2);
+}
+.log-tag.emp { background: var(--blue-dim); color: var(--blue); }
+.log-tag.job { background: var(--gold-dim); color: var(--gold); }
+.log-tag.hours { background: var(--green-dim); color: var(--green); }
+.log-section {
+  background: var(--surface-3);
+  border-radius: 8px;
+  padding: 10px 12px; margin-top: 10px;
+}
+.log-section-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--tx-3); margin-bottom: 6px;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--tx-3);
+}
+.empty-icon { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+.empty-text {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; font-weight: 600;
+}
+
+.footer {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 100;
+  background: var(--surface-1);
+  border-top: 2px solid var(--gold);
+  padding: 12px 16px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex; gap: 10px;
+}
+.footer .btn { flex: 1; padding: 14px 12px; font-size: 12px; }
+
+.config-banner {
+  background: var(--red-dim);
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+.config-banner p { font-size: 13px; color: var(--tx-1); margin-bottom: 12px; }
+
+.toast {
+  position: fixed;
+  bottom: 100px; left: 50%;
+  transform: translateX(-50%) translateY(50px);
+  background: var(--green); color: #000;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; font-weight: 700;
+  padding: 14px 28px; border-radius: 10px;
+  opacity: 0; transition: all 0.3s;
+  z-index: 300; pointer-events: none;
+}
+.toast.error { background: var(--red); color: #fff; }
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hidden { display: none !important; }
+.mb-12 { margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-text">VSPD<div class="logo-sub">PRO</div></div>
+  </div>
+  <div class="header-text">
+    <div class="header-title">Field Daily Log / Registro Diario</div>
+    <div class="header-date" id="todayDate"></div>
+  </div>
+  <div class="header-status online" id="connectionStatus">● Online</div>
+</header>
+
+<!-- MAIN -->
+<main class="main">
+  
+  <!-- CONFIG NEEDED BANNER -->
+  <div class="config-banner hidden" id="configBanner">
+    <p>⚠️ Google Sheets URL not configured. Edit this file and set SCRIPT_URL.</p>
+  </div>
+
+  <!-- TAB NAV -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('log')">📋 Log Entry / Entrada</button>
+    <button class="tab-btn" onclick="showTab('today')">📊 Today / Hoy</button>
+    <button class="tab-btn" onclick="showTab('settings')">⚙️ Settings / Ajustes</button>
+  </div>
+
+  <!-- TAB: LOG ENTRY -->
+  <div class="tab-panel active" id="tab-log">
+    
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">👤 Employee & Job / Empleado y Trabajo</div>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="refreshRoster()">↻ Refresh / Actualizar</button>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="label">Date / Fecha</label>
+          <input type="date" id="logDate" onchange="updateDateDisplay()">
+        </div>
+        <div class="row mb-12">
+          <div class="field" style="margin:0;">
+            <label class="label">Employee / Empleado</label>
+            <select id="selEmployee">
+              <option value="">Select / Seleccionar...</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label class="label">Job # / Trabajo #</label>
+            <input type="text" id="inpJobNum" placeholder="J-2026-001">
+          </div>
+        </div>
+        <div class="field">
+          <label class="label">Employee Hours / Horas del Empleado</label>
+          <div class="hours-row">
+            <div>
+              <label class="label" style="font-size:9px;">Start / Inicio</label>
+              <input type="time" id="empStart" value="07:00">
+            </div>
+            <div>
+              <label class="label" style="font-size:9px;">Finish / Fin</label>
+              <input type="time" id="empEnd" value="15:30">
+            </div>
+            <div class="hours-total">
+              <div class="hours-total-label">Total</div>
+              <div class="hours-total-value" id="empHoursTotal">8.5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🚜 Equipment Used / Equipo Utilizado</div>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="addEquipmentRow()">＋ Add / Agregar</button>
+      </div>
+      <div class="card-body">
+        <div id="equipmentList">
+          <div class="empty"><div class="empty-text">No equipment added / No hay equipo agregado</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📝 Work Notes / Notas de Trabajo</div></div>
+      <div class="card-body">
+        <textarea id="workNotes" placeholder="Describe work performed... / Describa el trabajo realizado..."></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">⚠️ Issues / Problemas</div>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="addIssueRow()">＋ Add / Agregar</button>
+      </div>
+      <div class="card-body">
+        <div id="issuesList">
+          <div class="empty"><div class="empty-text">No issues reported / No hay problemas reportados</div></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-gold" id="submitBtn" onclick="submitLogEntry()">
+      ✓ Submit Log Entry / Enviar Registro
+    </button>
+  </div>
+
+  <!-- TAB: TODAY'S LOGS -->
+  <div class="tab-panel" id="tab-today">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📊 Today's Entries / Entradas de Hoy</div>
+        <button class="btn btn-outline btn-sm" style="width:auto;" onclick="loadTodayLogs()">↻ Refresh / Actualizar</button>
+      </div>
+      <div class="card-body" id="todayLogsContainer">
+        <div class="empty">
+          <div class="empty-icon">📋</div>
+          <div class="empty-text">Loading... / Cargando...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: SETTINGS -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="card">
+      <div class="card-header"><div class="card-title">🔗 Connection / Conexión</div></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--tx-2);margin-bottom:16px;" id="connInfo">
+          Checking... / Verificando...
+        </p>
+        <button class="btn btn-blue" onclick="testConnection()">Test Connection / Probar Conexión</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Offline Queue / Cola Sin Conexión</div></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--tx-2);margin-bottom:16px;">
+          <span id="queueCount">0</span> entries waiting / entradas pendientes
+        </p>
+        <button class="btn btn-green" onclick="syncOfflineQueue()">Sync Now / Sincronizar Ahora</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📊 Roster / Personal</div></div>
+      <div class="card-body">
+        <p style="font-size:13px;color:var(--tx-2);">
+          <span id="rosterInfo">Loading... / Cargando...</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <button class="btn btn-blue" onclick="loadTodayLogs();showTab('today');document.querySelectorAll('.tab-btn')[1].click();">📊 View Today / Ver Hoy</button>
+  <button class="btn btn-green" onclick="syncOfflineQueue()">🔄 Sync / Sincronizar</button>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// VSPD FIELD DAILY LOG — GOOGLE SHEETS VERSION (BILINGUAL)
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzOe9uUuNewEY7xC8ka3qB0aaFme8jIBLb-ZU1XVStSIxd4TF1vHCfqmKPGs41bI9PIlg/exec';
+
+const STORAGE = {
+  EMPLOYEES: 'vspd_gs_employees',
+  EQUIPMENT: 'vspd_gs_equipment',
+  OFFLINE_QUEUE: 'vspd_gs_offline_queue',
+  TODAY_LOGS: 'vspd_gs_today_logs'
+};
+
+let employees = [];
+let equipment = [];
+let offlineQueue = [];
+let tempEquipment = [];
+let tempIssues = [];
+let isOnline = navigator.onLine;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+async function init() {
+  setTodayDate();
+  setupHoursCalc();
+  loadCachedRoster();
+  loadOfflineQueue();
+  updateConnectionStatus();
+  
+  if (SCRIPT_URL === 'YOUR_GOOGLE_SCRIPT_URL_HERE') {
+    document.getElementById('configBanner').classList.remove('hidden');
+    document.getElementById('connInfo').textContent = '⚠️ Not configured / No configurado';
+    return;
+  }
+  
+  await refreshRoster();
+  
+  window.addEventListener('online', () => { isOnline = true; updateConnectionStatus(); syncOfflineQueue(); });
+  window.addEventListener('offline', () => { isOnline = false; updateConnectionStatus(); });
+}
+
+function setTodayDate() {
+  const now = new Date();
+  const dateStr = now.toISOString().split('T')[0];
+  document.getElementById('logDate').value = dateStr;
+  updateDateDisplay();
+}
+
+function updateDateDisplay() {
+  const dateVal = document.getElementById('logDate').value;
+  if (!dateVal) return;
+  
+  const date = new Date(dateVal + 'T12:00:00');
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const selected = new Date(dateVal + 'T00:00:00');
+  
+  const days = ['Sunday / Domingo', 'Monday / Lunes', 'Tuesday / Martes', 'Wednesday / Miércoles', 'Thursday / Jueves', 'Friday / Viernes', 'Saturday / Sábado'];
+  const months = ['January / Enero', 'February / Febrero', 'March / Marzo', 'April / Abril', 'May / Mayo', 'June / Junio', 'July / Julio', 'August / Agosto', 'September / Septiembre', 'October / Octubre', 'November / Noviembre', 'December / Diciembre'];
+  
+  let display = `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  
+  if (selected.getTime() !== today.getTime()) {
+    display = '⚠️ ' + display + ' (NOT TODAY / NO ES HOY)';
+  }
+  
+  document.getElementById('todayDate').textContent = display;
+}
+
+function getSelectedDate() {
+  return document.getElementById('logDate').value || getTodayKey();
+}
+
+function getTodayKey() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function updateConnectionStatus() {
+  const el = document.getElementById('connectionStatus');
+  const queueCount = offlineQueue.length;
+  
+  if (!isOnline) {
+    el.className = 'header-status offline';
+    el.textContent = '○ Offline / Sin Conexión';
+  } else if (queueCount > 0) {
+    el.className = 'header-status syncing';
+    el.textContent = `↻ ${queueCount} pending / pendiente`;
+  } else {
+    el.className = 'header-status online';
+    el.textContent = '● Online / Conectado';
+  }
+  
+  document.getElementById('queueCount').textContent = queueCount;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TAB NAVIGATION
+// ═══════════════════════════════════════════════════════════════════════════
+function showTab(id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  
+  if (id === 'today') loadTodayLogs();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GOOGLE SHEETS API
+// ═══════════════════════════════════════════════════════════════════════════
+async function callAPI(action, params = {}) {
+  if (SCRIPT_URL === 'YOUR_GOOGLE_SCRIPT_URL_HERE') {
+    throw new Error('Script URL not configured');
+  }
+  
+  const url = new URL(SCRIPT_URL);
+  url.searchParams.set('action', action);
+  
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === 'object') {
+      url.searchParams.set(key, JSON.stringify(value));
+    } else if (value !== undefined && value !== null) {
+      url.searchParams.set(key, String(value));
+    }
+  }
+  
+  console.log('API Call:', action, url.toString());
+  
+  const response = await fetch(url.toString(), {
+    method: 'GET',
+    redirect: 'follow',
+    headers: {
+      'Accept': 'application/json',
+    }
+  });
+  
+  if (!response.ok) {
+    throw new Error('Network error: ' + response.status);
+  }
+  
+  const text = await response.text();
+  console.log('API Response:', text.substring(0, 200));
+  
+  let result;
+  try {
+    result = JSON.parse(text);
+  } catch (e) {
+    throw new Error('Invalid JSON response');
+  }
+  
+  if (result.error) throw new Error(result.error);
+  
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ROSTER
+// ═══════════════════════════════════════════════════════════════════════════
+function loadCachedRoster() {
+  try {
+    employees = JSON.parse(localStorage.getItem(STORAGE.EMPLOYEES)) || [];
+    equipment = JSON.parse(localStorage.getItem(STORAGE.EQUIPMENT)) || [];
+    renderEmployeeDropdown();
+    renderEquipmentOptions();
+    document.getElementById('rosterInfo').textContent = 
+      `${employees.length} employees / empleados, ${equipment.length} equipment / equipos (cached)`;
+  } catch (e) {
+    employees = [];
+    equipment = [];
+  }
+}
+
+async function refreshRoster() {
+  try {
+    showToast('Loading... / Cargando...');
+    
+    const [empResult, eqResult] = await Promise.all([
+      callAPI('getEmployees'),
+      callAPI('getEquipment')
+    ]);
+    
+    employees = empResult.employees || [];
+    equipment = eqResult.equipment || [];
+    
+    localStorage.setItem(STORAGE.EMPLOYEES, JSON.stringify(employees));
+    localStorage.setItem(STORAGE.EQUIPMENT, JSON.stringify(equipment));
+    
+    renderEmployeeDropdown();
+    renderEquipmentOptions();
+    
+    document.getElementById('rosterInfo').textContent = 
+      `${employees.length} employees / empleados, ${equipment.length} equipment / equipos`;
+    document.getElementById('connInfo').textContent = 
+      `✓ Connected / Conectado`;
+    
+    showToast(`✓ Loaded ${employees.length} employees / Cargados ${employees.length} empleados`);
+  } catch (e) {
+    console.error('Roster load error:', e);
+    document.getElementById('connInfo').textContent = 
+      `✗ Error: ${e.message}`;
+    showToast('Using cached data / Usando datos guardados', 'error');
+  }
+}
+
+function renderEmployeeDropdown() {
+  const sel = document.getElementById('selEmployee');
+  let html = '<option value="">Select / Seleccionar...</option>';
+  
+  employees.forEach((emp, i) => {
+    const display = emp.name ? `${emp.name} (${emp.empNum})` : emp.empNum;
+    html += `<option value="${i}">${esc(display)}</option>`;
+  });
+  
+  sel.innerHTML = html;
+}
+
+function renderEquipmentOptions() {
+  window._equipOptions = '<option value="">Select / Seleccionar...</option>';
+  equipment.forEach((eq, i) => {
+    const display = eq.name ? `${eq.name} (${eq.equipNum})` : eq.equipNum;
+    window._equipOptions += `<option value="${i}">${esc(display)}</option>`;
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EQUIPMENT ENTRY
+// ═══════════════════════════════════════════════════════════════════════════
+function addEquipmentRow() {
+  const id = Date.now();
+  tempEquipment.push({ id, equipIndex: '', start: '07:00', end: '15:30' });
+  renderEquipmentEntries();
+}
+
+function removeEquipmentRow(id) {
+  tempEquipment = tempEquipment.filter(e => e.id !== id);
+  renderEquipmentEntries();
+}
+
+function renderEquipmentEntries() {
+  const container = document.getElementById('equipmentList');
+  
+  if (tempEquipment.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-text">No equipment added / No hay equipo agregado</div></div>';
+    return;
+  }
+  
+  let html = '';
+  tempEquipment.forEach(eq => {
+    const hrs = calcHoursDiff(eq.start, eq.end);
+    html += `
+      <div class="equip-item">
+        <div class="equip-item-header">
+          <select onchange="updateTempEquip(${eq.id},'equipIndex',this.value)" style="flex:1;margin-right:10px;">
+            ${window._equipOptions || '<option value="">Loading... / Cargando...</option>'}
+          </select>
+          <button class="equip-remove" onclick="removeEquipmentRow(${eq.id})">×</button>
+        </div>
+        <div class="hours-row">
+          <div>
+            <label class="label" style="font-size:9px;">Start / Inicio</label>
+            <input type="time" value="${eq.start}" onchange="updateTempEquip(${eq.id},'start',this.value)">
+          </div>
+          <div>
+            <label class="label" style="font-size:9px;">End / Fin</label>
+            <input type="time" value="${eq.end}" onchange="updateTempEquip(${eq.id},'end',this.value)">
+          </div>
+          <div class="hours-total">
+            <div class="hours-total-label">Hrs</div>
+            <div class="hours-total-value">${hrs}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function updateTempEquip(id, field, value) {
+  const eq = tempEquipment.find(e => e.id === id);
+  if (eq) {
+    eq[field] = value;
+    if (field === 'start' || field === 'end') renderEquipmentEntries();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ISSUES ENTRY
+// ═══════════════════════════════════════════════════════════════════════════
+function addIssueRow() {
+  const id = Date.now();
+  tempIssues.push({ id, type: 'other', text: '' });
+  renderIssueEntries();
+}
+
+function removeIssueRow(id) {
+  tempIssues = tempIssues.filter(i => i.id !== id);
+  renderIssueEntries();
+}
+
+function renderIssueEntries() {
+  const container = document.getElementById('issuesList');
+  
+  if (tempIssues.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-text">No issues reported / No hay problemas reportados</div></div>';
+    return;
+  }
+  
+  let html = '';
+  tempIssues.forEach(issue => {
+    html += `
+      <div class="issue-item">
+        <div class="row mb-12">
+          <select onchange="updateTempIssue(${issue.id},'type',this.value)">
+            <option value="safety" ${issue.type === 'safety' ? 'selected' : ''}>🚨 Safety / Seguridad</option>
+            <option value="delay" ${issue.type === 'delay' ? 'selected' : ''}>⏱ Delay / Retraso</option>
+            <option value="equipment" ${issue.type === 'equipment' ? 'selected' : ''}>🔧 Equipment / Equipo</option>
+            <option value="material" ${issue.type === 'material' ? 'selected' : ''}>📦 Material</option>
+            <option value="other" ${issue.type === 'other' ? 'selected' : ''}>📝 Other / Otro</option>
+          </select>
+          <button class="btn btn-red btn-sm" onclick="removeIssueRow(${issue.id})">Remove / Quitar</button>
+        </div>
+        <textarea placeholder="Describe issue... / Describa el problema..." onchange="updateTempIssue(${issue.id},'text',this.value)">${esc(issue.text)}</textarea>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function updateTempIssue(id, field, value) {
+  const issue = tempIssues.find(i => i.id === id);
+  if (issue) issue[field] = value;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HOURS CALCULATION
+// ═══════════════════════════════════════════════════════════════════════════
+function setupHoursCalc() {
+  ['empStart', 'empEnd'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', updateEmpHours);
+  });
+  updateEmpHours();
+}
+
+function updateEmpHours() {
+  const start = document.getElementById('empStart').value;
+  const end = document.getElementById('empEnd').value;
+  document.getElementById('empHoursTotal').textContent = calcHoursDiff(start, end);
+}
+
+function calcHoursDiff(start, end) {
+  if (!start || !end) return '—';
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let startMins = sh * 60 + sm;
+  let endMins = eh * 60 + em;
+  if (endMins < startMins) endMins += 24 * 60;
+  return ((endMins - startMins) / 60).toFixed(1);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SUBMIT LOG ENTRY
+// ═══════════════════════════════════════════════════════════════════════════
+async function submitLogEntry() {
+  const empIndex = document.getElementById('selEmployee').value;
+  const jobNum = document.getElementById('inpJobNum').value.trim();
+  const empStart = document.getElementById('empStart').value;
+  const empEnd = document.getElementById('empEnd').value;
+  const notes = document.getElementById('workNotes').value.trim();
+  
+  if (!empIndex || !jobNum) {
+    showToast('Select employee & job # / Seleccione empleado y trabajo #', 'error');
+    return;
+  }
+  
+  const emp = employees[empIndex];
+  const date = getSelectedDate();
+  const hours = parseFloat(calcHoursDiff(empStart, empEnd)) || 0;
+  
+  const entry = {
+    log: {
+      date: date,
+      empNum: emp.empNum,
+      empName: emp.name,
+      jobNum: jobNum,
+      start: empStart,
+      end: empEnd,
+      hours: hours,
+      notes: notes
+    },
+    equipment: tempEquipment.map(eq => {
+      const eqData = equipment[eq.equipIndex] || {};
+      return {
+        date: date,
+        equipNum: eqData.equipNum || '',
+        equipName: eqData.name || '',
+        jobNum: jobNum,
+        start: eq.start,
+        end: eq.end,
+        hours: parseFloat(calcHoursDiff(eq.start, eq.end)) || 0,
+        operator: emp.name
+      };
+    }).filter(e => e.equipNum),
+    issues: tempIssues.filter(i => i.text.trim()).map(i => ({
+      date: date,
+      jobNum: jobNum,
+      type: i.type,
+      description: i.text.trim(),
+      reporter: emp.name
+    }))
+  };
+  
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Submitting / Enviando...';
+  
+  try {
+    if (isOnline && SCRIPT_URL !== 'YOUR_GOOGLE_SCRIPT_URL_HERE') {
+      await callAPI('submitFullEntry', { data: entry });
+      showToast('✓ Submitted / Enviado');
+    } else {
+      addToOfflineQueue(entry);
+      showToast('Saved offline / Guardado');
+    }
+    
+    tempEquipment = [];
+    tempIssues = [];
+    document.getElementById('workNotes').value = '';
+    renderEquipmentEntries();
+    renderIssueEntries();
+    
+  } catch (e) {
+    console.error('Submit error:', e);
+    addToOfflineQueue(entry);
+    showToast('Saved offline / Guardado', 'error');
+  }
+  
+  btn.disabled = false;
+  btn.innerHTML = '✓ Submit Log Entry / Enviar Registro';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// OFFLINE QUEUE
+// ═══════════════════════════════════════════════════════════════════════════
+function loadOfflineQueue() {
+  try {
+    offlineQueue = JSON.parse(localStorage.getItem(STORAGE.OFFLINE_QUEUE)) || [];
+  } catch (e) {
+    offlineQueue = [];
+  }
+  updateConnectionStatus();
+}
+
+function saveOfflineQueue() {
+  localStorage.setItem(STORAGE.OFFLINE_QUEUE, JSON.stringify(offlineQueue));
+  updateConnectionStatus();
+}
+
+function addToOfflineQueue(entry) {
+  offlineQueue.push({
+    id: Date.now(),
+    timestamp: new Date().toISOString(),
+    entry: entry
+  });
+  saveOfflineQueue();
+}
+
+async function syncOfflineQueue() {
+  if (offlineQueue.length === 0) {
+    showToast('Nothing to sync / Nada que sincronizar');
+    return;
+  }
+  
+  if (!isOnline || SCRIPT_URL === 'YOUR_GOOGLE_SCRIPT_URL_HERE') {
+    showToast('Offline / Sin conexión', 'error');
+    return;
+  }
+  
+  showToast('Syncing... / Sincronizando...');
+  
+  let synced = 0;
+  const failed = [];
+  
+  for (const item of offlineQueue) {
+    try {
+      await callAPI('submitFullEntry', { data: item.entry });
+      synced++;
+    } catch (e) {
+      failed.push(item);
+    }
+  }
+  
+  offlineQueue = failed;
+  saveOfflineQueue();
+  
+  if (synced > 0) {
+    showToast(`✓ Synced ${synced} / Sincronizados ${synced}`);
+  }
+  if (failed.length > 0) {
+    showToast(`${failed.length} failed / fallaron`, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TODAY'S LOGS
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadTodayLogs() {
+  const container = document.getElementById('todayLogsContainer');
+  container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Loading... / Cargando...</div></div>';
+  
+  try {
+    const result = await callAPI('getLogs', { date: getTodayKey() });
+    const logs = result.logs || [];
+    
+    if (logs.length === 0) {
+      container.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No entries today / No hay entradas hoy</div></div>';
+      return;
+    }
+    
+    let html = '';
+    logs.reverse().forEach(log => {
+      html += `
+        <div class="log-item">
+          <div class="log-header">
+            <div class="log-tags">
+              <span class="log-tag emp">👤 ${esc(log.empName || log.empNum)}</span>
+              <span class="log-tag job">📁 ${esc(log.jobNum)}</span>
+              <span class="log-tag hours">⏱ ${log.hours} hrs</span>
+            </div>
+          </div>
+          ${log.notes ? `
+          <div class="log-section">
+            <div class="log-section-title">📝 Notes / Notas</div>
+            <div style="font-size:13px;color:var(--tx-2);">${esc(log.notes)}</div>
+          </div>
+          ` : ''}
+          <div style="font-size:11px;color:var(--tx-3);margin-top:10px;">
+            ${log.start} - ${log.end}
+          </div>
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html;
+  } catch (e) {
+    console.error('Load logs error:', e);
+    container.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Error loading / Error al cargar</div></div>';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CONNECTION TEST
+// ═══════════════════════════════════════════════════════════════════════════
+async function testConnection() {
+  const info = document.getElementById('connInfo');
+  info.textContent = 'Testing... / Probando...';
+  
+  try {
+    const result = await callAPI('getEmployees');
+    info.textContent = `✓ Connected / Conectado - ${result.employees?.length || 0} employees / empleados`;
+    showToast('✓ Connection OK / Conexión OK');
+  } catch (e) {
+    info.textContent = `✗ Error: ${e.message}`;
+    showToast('Connection failed / Conexión fallida', 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.className = 'toast' + (type === 'error' ? ' error' : '');
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// START
+// ═══════════════════════════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
